@@ -2,6 +2,7 @@
 // Cada línea sale por el content log con el prefijo "[DIARIO]" y JSON.
 // Además se guarda una copia (acotada) en el mundo como respaldo.
 import { world, system } from "@minecraft/server";
+import { PLAN } from "./plan.js";
 
 const PREFIJO = "[DIARIO]";
 const INTERVALO_POS = 10;      // ticks entre muestras de posición (0.5 s)
@@ -86,6 +87,8 @@ system.afterEvents.scriptEventReceive.subscribe((e) => {
     case "diario:fin": log("fin", {}); REC.activo = false; aviso("pausado"); break;
     case "diario:marca": log("marca", { nota: e.message }); aviso("marca guardada"); break;
     case "diario:volcar": console.warn(`${PREFIJO}-RESPALDO\n${respaldo}`); aviso("respaldo volcado al log"); break;
+    case "diario:filmar": filmar(e.sourceEntity, e.message); break;
+    case "diario:cortar": cortar(e.sourceEntity); break;
     case "diario:borrar": respaldo = ""; aviso("respaldo borrado"); break;
   }
   world.setDynamicProperty("diario:respaldo", respaldo);
@@ -94,3 +97,40 @@ system.afterEvents.scriptEventReceive.subscribe((e) => {
 system.runInterval(() => world.setDynamicProperty("diario:respaldo", respaldo), 200);
 
 log("inicio", {});
+
+// ---- Paso 2: cámara cinematográfica -------------------------------------
+// /scriptevent diario:filmar [n]  -> reproduce la toma n (o todas) sobre el mundo actual.
+// La cámara recorre la ruta registrada; el mundo/mobs son los de AHORA (no se re-simulan).
+// Grabá la pantalla con Xbox Game Bar / OBS mientras corre.
+let filmando = false;
+const esperar = (s) => new Promise((ok) => system.runTimeout(ok, Math.max(1, Math.round(s * 20))));
+
+function cortar(p) { filmando = false; p?.camera?.clear(); }
+
+async function filmar(p, arg) {
+  if (!p || p.typeId !== "minecraft:player") return world.sendMessage("§c[Diario] ejecutalo vos con /scriptevent");
+  if (filmando) return;
+  const n = parseInt(arg);
+  const tomas = Number.isInteger(n) ? PLAN.shots.slice(n - 1, n) : PLAN.shots;
+  if (!tomas.length) return world.sendMessage("§e[Diario]§r no hay plan: corré tools/planificar.py y recargá el mundo");
+  filmando = true;
+  REC.activo = false; // no grabar mientras filmamos
+  try {
+    for (const t of tomas) {
+      if (!filmando) break;
+      const [k0, ...resto] = t.keyframes;
+      p.camera.fade({ fadeColor: { red: 0, green: 0, blue: 0 }, fadeTime: { fadeInTime: 0.5, holdTime: 0.2, fadeOutTime: 0.5 } });
+      await esperar(0.5);
+      p.camera.setCamera("minecraft:free", { location: { x: k0.x, y: k0.y, z: k0.z }, facingLocation: { x: k0.mx, y: k0.my, z: k0.mz } });
+      await esperar(0.7);
+      for (const k of resto) {
+        if (!filmando) break;
+        p.camera.setCamera("minecraft:free", {
+          location: { x: k.x, y: k.y, z: k.z }, facingLocation: { x: k.mx, y: k.my, z: k.mz },
+          easeOptions: { easeTime: k.dt, easeType: "Linear" },
+        });
+        await esperar(k.dt);
+      }
+    }
+  } finally { filmando = false; p.camera.clear(); REC.activo = true; }
+}

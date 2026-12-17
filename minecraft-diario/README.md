@@ -31,3 +31,17 @@ Da los 5 momentos con más acción (ventanas de 5 s, puntaje por tipo de evento)
   (API de cámara `player.camera` para travellings) y grabarla, o usar un replay mod.
 - La IA no corre dentro del add-on; decide fuera, leyendo el diario.
 - El mundo/bloques no se guardan en el diario: para reconstruir hay que usar el mismo mundo (copia).
+
+## Paso 2: cámara cinematográfica
+```bash
+python3 tools/planificar.py ruta/al/ContentLog.txt --top 5   # escribe BP/scripts/plan.js
+```
+Volvé a cargar el mundo y en el juego: `/scriptevent diario:filmar` (todas las tomas) o `diario:filmar 2`
+(solo la 2); `diario:cortar` para parar. Cada toma entra con fundido a negro y es un travelling que sigue
+tu ruta grabada (4 bloques detrás, 2,5 arriba). Grabá la pantalla con Xbox Game Bar u OBS.
+
+- Corre sobre el mundo **tal como está ahora**: no re-simula mobs ni peleas. Sirve mejor para recorridos,
+  construcciones y paisajes; para pelear de nuevo hace falta un replay mod (paso 3).
+- La "decisión de IA" hoy son reglas (`planificar.py`). Es el punto para enchufar Claude: darle el JSON
+  del diario y que devuelva el plan (qué momentos, qué tipo de toma, en qué orden).
+- Sin probar en el juego: `player.camera.setCamera/fade` son de @minecraft/server ≥1.9; ajustá la versión del manifest si hace falta.
