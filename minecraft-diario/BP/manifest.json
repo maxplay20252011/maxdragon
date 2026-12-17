@@ -1,0 +1,22 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Diario Cinematográfico",
+    "description": "Registra lo que pasa mientras jugás para armar escenas cinematográficas después.",
+    "uuid": "b3f1c2d4-5a6e-4f70-8a91-0c2d3e4f5a61",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "c4a2d3e5-6b7f-4081-9ba2-1d3e4f506b72",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "1.16.0" }
+  ]
+}
